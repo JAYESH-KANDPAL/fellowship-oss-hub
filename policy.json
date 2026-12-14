@@ -1,0 +1,12 @@
+{
+  "max_daily_prs_total": 6,
+  "max_daily_prs_per_repo": 2,
+  "min_minutes_between_prs": 90,
+  "target_repos": [
+    "oppia/oppia",
+    "argoproj/argo-cd",
+    "prometheus/prometheus"
+  ],
+  "require_passing_tests": true,
+  "always_draft_pr": true
+}
