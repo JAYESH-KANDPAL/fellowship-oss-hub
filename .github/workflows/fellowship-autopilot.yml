@@ -1,0 +1,81 @@
+name: Fellowship Autopilot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 */4 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  autopilot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Control Hub
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_PAT }}
+
+      - name: Setup Python & Node.js
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check Anti-Ban Guardrails
+        id: guardrails
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          GITHUB_ACTOR: ${{ github.repository_owner }}
+        run: |
+          set +e
+          OUTPUT=$(python3 check_guardrails.py)
+          STATUS=$?
+          echo "$OUTPUT"
+          echo "safe=$([ $STATUS -eq 0 ] && echo 'true' || echo 'false')" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Install OpenCode & Configure Providers
+        if: steps.guardrails.outputs.safe == 'true'
+        run: |
+          npm install -g opencode-ai
+          mkdir -p ~/.config/opencode
+          cat <<'EOF' > ~/.config/opencode/opencode.json
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "model": "openrouter/free",
+            "mcp": {
+              "github": {
+                "type": "remote",
+                "url": "https://api.githubcopilot.com/mcp/",
+                "headers": {
+                  "Authorization": "Bearer ${GH_PAT}"
+                }
+              }
+            }
+          }
+          EOF
+
+      - name: Run OpenCode Fellowship Agent (Draft PR or Jules Mirror)
+        if: steps.guardrails.outputs.safe == 'true'
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          opencode run "Read policy.json, fellowship-tracker.md, and .agents/skills/fellowship-contributor/SKILL.md. Verify python3 check_guardrails.py passes. Then either: (A) solve 1 clean unassigned good-first-issue from an eligible target repo with passing unit tests and open a Draft PR (draft: true, Fixes #<num>), OR (B) mirror 1 medium issue onto JAYESH-KANDPAL's fork with the 'jules' label for Google Jules. Finally append the result row to fellowship-tracker.md."
+
+      - name: Commit Tracker Updates
+        if: steps.guardrails.outputs.safe == 'true'
+        run: |
+          git config user.name "fellowship-autopilot[bot]"
+          git config user.email "fellowship-autopilot@users.noreply.github.com"
+          if ! git diff --quiet fellowship-tracker.md; then
+            git add fellowship-tracker.md
+            git commit -m "chore: update fellowship-tracker.md"
+            git push
+          else
+            echo "No changes to fellowship-tracker.md"
+          fi
