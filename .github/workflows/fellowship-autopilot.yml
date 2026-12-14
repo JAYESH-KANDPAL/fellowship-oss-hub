@@ -40,13 +40,23 @@ jobs:
 
       - name: Install OpenCode & Configure Providers
         if: steps.guardrails.outputs.safe == 'true'
+        env:
+          GH_PAT: ${{ secrets.GH_PAT }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
           npm install -g opencode-ai
-          mkdir -p ~/.config/opencode
-          cat <<'EOF' > ~/.config/opencode/opencode.json
+          mkdir -p ~/.config/opencode ~/.local/share/opencode
+          cat <<EOF > ~/.config/opencode/opencode.json
           {
-            "$schema": "https://opencode.ai/config.json",
-            "model": "openrouter/free",
+            "\$schema": "https://opencode.ai/config.json",
+            "model": "openrouter/openrouter/free",
+            "provider": {
+              "openrouter": {
+                "models": {
+                  "openrouter/free": {}
+                }
+              }
+            },
             "mcp": {
               "github": {
                 "type": "remote",
@@ -58,6 +68,14 @@ jobs:
             }
           }
           EOF
+          cat <<EOF > ~/.local/share/opencode/auth.json
+          {
+            "openrouter": {
+              "type": "api",
+              "key": "${OPENROUTER_API_KEY}"
+            }
+          }
+          EOF
 
       - name: Run OpenCode Fellowship Agent (Draft PR or Jules Mirror)
         if: steps.guardrails.outputs.safe == 'true'
@@ -65,7 +83,7 @@ jobs:
           GH_PAT: ${{ secrets.GH_PAT }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
-          opencode run "Read policy.json, fellowship-tracker.md, and .agents/skills/fellowship-contributor/SKILL.md. Verify python3 check_guardrails.py passes. Then either: (A) solve 1 clean unassigned good-first-issue from an eligible target repo with passing unit tests and open a Draft PR (draft: true, Fixes #<num>), OR (B) mirror 1 medium issue onto JAYESH-KANDPAL's fork with the 'jules' label for Google Jules. Finally append the result row to fellowship-tracker.md."
+          opencode run --print-logs "Read policy.json, fellowship-tracker.md, and .agents/skills/fellowship-contributor/SKILL.md. Verify python3 check_guardrails.py passes. Then either: (A) solve 1 clean unassigned good-first-issue from an eligible target repo with passing unit tests and open a Draft PR (draft: true, Fixes #<num>), OR (B) mirror 1 medium issue onto JAYESH-KANDPAL's fork with the 'jules' label for Google Jules. Finally append the result row to fellowship-tracker.md."
 
       - name: Commit Tracker Updates
         if: steps.guardrails.outputs.safe == 'true'
