@@ -4,3 +4,4 @@
 |---|---|---|---|---|---|---|
 | 2026-12-14T12:02:52Z | 2026-12-14 | Jules | argoproj/argo-cd | #29031 | https://github.com/JAYESH-KANDPAL/fellowship-oss-hub/issues/1 | ISSUE_MIRRORED |
 | 2026-12-16T05:31:37Z | 2026-12-16 | Jules | argoproj/argo-cd | #20388 | https://github.com/JAYESH-KANDPAL/fellowship-oss-hub/issues/2 | ISSUE_MIRRORED |
+| 2026-12-17T01:20:05Z | 2026-12-17 | Jules | argoproj/argo-cd | #20591 | https://github.com/JAYESH-KANDPAL/fellowship-oss-hub/issues/3 | ISSUE_MIRRORED |
